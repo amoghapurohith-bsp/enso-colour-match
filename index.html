@@ -97,6 +97,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid #8ab4ff;outline-of
   <h1 id="ph"></h1>
   <p class="muted" id="pp" style="margin:0"></p>
   <div class="cands" id="cands"></div>
+  <label for="vname" style="font-weight:700;margin-top:6px">Your name</label>
+  <input id="vname" maxlength="60" autocomplete="name" placeholder="So we know who swiped" style="width:100%;min-height:50px;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;font:16px 'Plus Jakarta Sans',sans-serif;background:var(--card);color:var(--ink)">
   <label for="note" style="font-weight:700;margin-top:6px">Your pickup line for them <span class="muted" style="font-weight:500">(optional)</span></label>
   <textarea id="note" maxlength="280" placeholder="You had me at the Submit button"></textarea>
   <button class="big" id="save" disabled>Lock it in</button>
@@ -201,6 +203,8 @@ const API='https://script.google.com/a/macros/getvymo.com/s/AKfycbwIVZktqdXcv9Uh
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 let me=store.get('enso-voter');if(!me){me=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());store.set('enso-voter',me)}
 let tally=null;
+$('vname').value=store.get('enso-name')||'';
+$('vname').addEventListener('input',()=>{$('msg').textContent='';$('msg').style.color=''});
 const ready=()=>/^https:\/\/script\.google\.com\//.test(API);
 function call(body){
  return new Promise((res,rej)=>{
@@ -219,8 +223,11 @@ function call(body){
 $('save').addEventListener('click',async()=>{
  if(!pick)return;
  if(!ready()){$('msg').textContent='Voting isn\'t connected yet. The owner still needs to add the sheet link.';$('msg').style.color='var(--no)';return}
+ const nm=$('vname').value.trim().slice(0,60);
+ if(!nm){$('msg').textContent='Add your name first.';$('msg').style.color='var(--no)';$('vname').focus();return}
+ store.set('enso-name',nm);
  $('save').disabled=true;$('msg').style.color='';$('msg').textContent='Sliding into the spreadsheet…';
- try{tally=await call({voter:me,pick,swipes:{...swipes},note:$('note').value.trim().slice(0,280)});store.set('enso-voted','1');store.set('enso-pick',pick);drawRes();show('res')}
+ try{tally=await call({voter:me,name:nm,pick,swipes:{...swipes},note:$('note').value.trim().slice(0,280)});store.set('enso-voted','1');store.set('enso-pick',pick);drawRes();show('res')}
  catch(e){$('msg').textContent="Couldn't reach the vote sheet. Try again, or open the link in Chrome or Safari.";$('msg').style.color='var(--no)'}
  $('save').disabled=false;
 });
